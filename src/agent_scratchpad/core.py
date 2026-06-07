@@ -76,6 +76,16 @@ class Scratchpad:
     def __repr__(self) -> str:
         return f"Scratchpad({dict(self._store)!r})"
 
+    def __eq__(self, other: object) -> bool:
+        """Two scratchpads are equal when their entries and order match."""
+        if not isinstance(other, Scratchpad):
+            return NotImplemented
+        return list(self._store.items()) == list(other._store.items())
+
+    # Mutable container: equal-by-value entries make instances unhashable,
+    # mirroring ``dict``/``list`` semantics.
+    __hash__ = None
+
     def get(self, key: str, default: str | None = None) -> str | None:
         """Return the value for *key*, or *default* if absent.
 

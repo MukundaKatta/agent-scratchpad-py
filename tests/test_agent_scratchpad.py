@@ -368,3 +368,59 @@ def test_repr_contains_data():
     r = repr(pad)
     assert "k" in r
     assert "v" in r
+
+
+# ---------------------------------------------------------------------------
+# equality
+# ---------------------------------------------------------------------------
+
+
+def test_eq_same_entries():
+    assert Scratchpad({"a": "1", "b": "2"}) == Scratchpad({"a": "1", "b": "2"})
+
+
+def test_eq_order_sensitive():
+    assert Scratchpad({"a": "1", "b": "2"}) != Scratchpad({"b": "2", "a": "1"})
+
+
+def test_eq_different_values():
+    assert Scratchpad({"a": "1"}) != Scratchpad({"a": "2"})
+
+
+def test_eq_non_scratchpad():
+    assert Scratchpad({"a": "1"}) != {"a": "1"}
+
+
+def test_roundtrip_equality():
+    original = Scratchpad({"a": "hello", "b": "world"})
+    assert Scratchpad.from_dict(original.to_dict()) == original
+
+
+def test_unhashable():
+    pad = Scratchpad({"a": "1"})
+    with pytest.raises(TypeError):
+        hash(pad)
+
+
+# ---------------------------------------------------------------------------
+# render — keys filter combined with caps
+# ---------------------------------------------------------------------------
+
+
+def test_render_keys_with_max_chars_trims_oldest_in_subset():
+    pad = Scratchpad({"a": "1", "b": "2", "c": "3"})
+    # Subset rendered in given order: "c: 3\na: 1" (9 chars); cap keeps last only.
+    result = pad.render(keys=["c", "a"], max_chars=4)
+    assert result == "a: 1"
+
+
+# ---------------------------------------------------------------------------
+# update — reordering semantics
+# ---------------------------------------------------------------------------
+
+
+def test_update_moves_existing_key_to_end():
+    pad = Scratchpad({"a": "1", "b": "2"})
+    pad.update({"a": "updated"})
+    # Re-setting "a" moves it to the end (last-write ordering).
+    assert pad.keys() == ["b", "a"]
